@@ -354,12 +354,12 @@ module Decidim
               {
                 path: "attachment-collections",
                 serializer: Decidim::Content::AttachmentCollectionSerializer,
-                collection: ->(parent) { Decidim::AttachmentCollection.where(collection_for: meetings_for_component(parent)) }
+                collection: ->(parent) { Decidim::AttachmentCollection.where(collection_for: parent) }
               },
               {
                 path: "attachments",
                 serializer: Decidim::Content::AttachmentSerializer,
-                collection: ->(parent) { Decidim::Attachment.where(attached_to: meetings_for_component(parent)) }
+                collection: ->(parent) { Decidim::Attachment.where(attached_to: parent) }
               },
               {
                 path: "comments",
@@ -374,7 +374,7 @@ module Decidim
               {
                 path: "followers",
                 serializer: Decidim::Content::FollowerSerializer,
-                collection: ->(parent) { Decidim::Follow.where(followable: meetings_for_component(parent)) }
+                collection: ->(parent) { Decidim::Follow.where(followable: parent) }
               }
             ]
           }
