@@ -262,7 +262,10 @@ module Decidim
           component_resource_cache_set(
             container: meeting,
             resource_class: Decidim::Comments::Comment,
-            query: Decidim::Comments::Comment.where(root_commentable: meeting)
+            query: Decidim::Comments::Comment
+                    .not_deleted
+                    .not_hidden
+                    .where(root_commentable: meeting)
           )
         end
 
@@ -290,7 +293,10 @@ module Decidim
           component_resource_cache_set(
             container: budget,
             resource_class: Decidim::Comments::Comment,
-            query: Decidim::Comments::Comment.where(root_commentable: projects_for_budget(budget))
+            query: Decidim::Comments::Comment
+                    .not_deleted
+                    .not_hidden
+                    .where(root_commentable: projects_for_budget(budget))
           )
         end
 

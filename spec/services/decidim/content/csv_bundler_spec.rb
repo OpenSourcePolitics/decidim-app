@@ -21,13 +21,13 @@ module Decidim
 
       delegate :uid, to: :bundler
 
-      def rows(meeting, name)
-        export = bundler.bundle.find { |item| item[:path].match?(%r{decidim--meetings--meeting--#{meeting.id}/\d+---#{name}\z}) }
+      def rows(resource, name)
+        export = bundler.bundle.find { |item| item[:path].match?(%r{#{uid(resource)}/\d+---#{name}\z}) }
         export ? CSV.parse(export[:data], headers: true, col_sep: ",").map(&:to_h) : []
       end
 
-      def uids(meeting, name)
-        rows(meeting, name).map { |row| row["uid"] }
+      def uids(resource, name)
+        rows(resource, name).map { |row| row["uid"] }
       end
 
       it "exports each meeting's attachments in its own folder" do
@@ -53,6 +53,36 @@ module Decidim
 
         expect(uids(meeting, "followers")).to eq([uid(follow)])
         expect(uids(other_meeting, "followers")).to be_empty
+      end
+
+      shared_examples "a container without its deleted and hidden comments" do
+        let(:author) { create(:user, :confirmed, organization:) }
+        let!(:comment) { create(:comment, commentable:, author:) }
+        let!(:deleted_comment) { create(:comment, :deleted, commentable:, author:) }
+        let!(:hidden_comment) { create(:comment, commentable:, author:).tap { |comment| create(:moderation, :hidden, reportable: comment) } }
+        let!(:vote) { create(:comment_vote, comment:, author:) }
+
+        before { [deleted_comment, hidden_comment].each { |comment| create(:comment_vote, comment:, author:) } }
+
+        it "leaves out the deleted and hidden comments, and their votes" do
+          expect(uids(container, "comments")).to eq([uid(comment)])
+          expect(uids(container, "comment-votes")).to eq([uid(vote)])
+        end
+      end
+
+      context "with comments on a meeting" do
+        let(:commentable) { meeting }
+        let(:container) { meeting }
+
+        it_behaves_like "a container without its deleted and hidden comments"
+      end
+
+      context "with comments on a budget's project" do
+        let(:budget) { create(:budget, component: create(:budgets_component, participatory_space: participatory_process)) }
+        let(:commentable) { create(:project, budget:) }
+        let(:container) { budget }
+
+        it_behaves_like "a container without its deleted and hidden comments"
       end
     end
   end
